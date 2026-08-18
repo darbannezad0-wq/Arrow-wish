@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Romantic Interactive Birthday Website</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Great+Vibes&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      font-family: 'Montserrat', sans-serif;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 35%, #18070d 0%, #0d0206 60%, #000000 100%);
+      height: 100vh;
+      width: 100vw;
+      color: #fff;
+    }
+
+    /* ================= MUSIC CONTROL BUTTON ================= */
+    .audio-control-btn {
+      position: fixed;
+      top: 24px;
+      right: 28px;
+      background: rgba(45, 12, 24, 0.85);
+      border: 1px solid rgba(255, 96, 144, 0.5);
+      color: #ff99b8;
+      padding: 10px 18px;
+      border-radius: 30px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      z-index: 100;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 0 20px rgba(255, 50, 120, 0.4);
+      transition: transform 0.2s, box-shadow 0.2s, background 0.2s;
+    }
+
+    .audio-control-btn:hover {
+      transform: scale(1.06);
+      background: rgba(70, 15, 38, 0.95);
+      box-shadow: 0 0 30px rgba(255, 50, 120, 0.7);
+    }
+
+    .audio-icon {
+      font-size: 1.1rem;
+    }
+
+    .audio-label {
+      font-size: 0.78rem;
+      letter-spacing: 2px;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+
+    .sound-bars {
+      display: flex;
+      align-items: flex-end;
+      gap: 3px;
+      height: 14px;
+    }
+
+    .bar {
+      width: 3px;
+      background: #ff4081;
+      border-radius: 2px;
+      height: 4px;
+      transition: height 0.2s;
+    }
+
+    .sound-bars.playing .bar:nth-child(1) { animation: bounce 0.8s infinite ease-in-out alternate; }
+    .sound-bars.playing .bar:nth-child(2) { animation: bounce 0.5s infinite ease-in-out alternate 0.2s; }
+    .sound-bars.playing .bar:nth-child(3) { animation: bounce 0.9s infinite ease-in-out alternate 0.4s; }
+
+    @keyframes bounce {
+      0% { height: 3px; }
+      100% { height: 14px; }
+    }
+
+    /* ================= 1. PULL & RELEASE / ARROW SCENE ================= */
+    #phase-1 {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding: 40px 20px;
+      z-index: 10;
+      transition: opacity 0.8s ease;
+    }
+
+    .top-subtext {
+      font-family: 'Great Vibes', cursive;
+      font-size: 2.6rem;
+      color: #ff6090;
+      text-shadow: 0 0 25px rgba(255, 96, 144, 0.6);
+      letter-spacing: 1px;
+    }
+
+    #gameCanvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+      z-index: 2;
+    }
+
+    #gameCanvas:active {
+      cursor: grabbing;
+    }
+
+    .pull-hint {
+      position: relative;
+      z-index: 5;
+      font-size: 0.82rem;
+      font-weight: 600;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      color: #ff99b8;
+      background: rgba(40, 10, 20, 0.7);
+      border: 1px solid rgba(255, 96, 144, 0.3);
+      padding: 9px 24px;
+      border-radius: 20px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 0 20px rgba(255, 50, 120, 0.25);
+    }
+
+    /* ================= 2. MAKE A WISH BANNER ================= */
+    #phase-2 {
+      display: none;
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: radial-gradient(circle at center, #c2185b 0%, #880e4f 50%, #20000d 100%);
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 20;
+      animation: bannerExplode 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      text-align: center;
+      padding: 20px;
+    }
+
+    @keyframes bannerExplode {
+      0% { clip-path: circle(0% at 50% 30%); opacity: 0; }
+      100% { clip-path: circle(150% at 50% 30%); opacity: 1; }
+    }
+
+    .banner-script {
+      font-family: 'Great Vibes', cursive;
+      font-size: 2.6rem;
+      color: #ffd6e5;
+      margin-bottom: 6px;
+      text-shadow: 0 0 15px rgba(255, 255, 255, 0.5);
+    }
+
+    .banner-title {
+      font-family: 'Cinzel', serif;
+      font-size: clamp(2.6rem, 7vw, 5.8rem);
+      font-weight: 700;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      color: #ffffff;
+      text-shadow: 0 0 35px rgba(255, 255, 255, 0.8), 0 0 60px rgba(255, 64, 129, 0.8);
+      margin-bottom: 12px;
+    }
+
+    .banner-footer {
+      font-size: 1.05rem;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      color: #ffb5cf;
+      font-weight: 500;
+    }
+
+    /* ================= 3. HEART TREE & LYRICS ================= */
+    #phase-3 {
+      display: none;
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 15;
+    }
+
+    #treeCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .tree-greeting-card {
+      position: absolute;
+      left: 6%;
+      bottom: 8%;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(20px);
+      transition: all 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+      max-width: 480px;
+    }
+
+    .tree-greeting-card.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .tree-greeting-card .cursive {
+      font-family: 'Great Vibes', cursive;
+      font-size: 2.3rem;
+      color: #ff6090;
+      margin-bottom: -6px;
+      text-shadow: 0 0 15px rgba(255, 96, 144, 0.4);
+    }
+
+    .tree-greeting-card .bold-title {
+      font-family: 'Cinzel', serif;
+      font-size: clamp(2rem, 4.5vw, 3.2rem);
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1.1;
+      text-shadow: 0 0 25px rgba(255, 42, 117, 0.8);
+    }
+
+    .tree-greeting-card .song-quote {
+      font-family: 'Great Vibes', cursive;
+      font-size: 1.5rem;
+      color: #ffd6e5;
+      margin-top: 14px;
+      line-height: 1.4;
+      text-shadow: 0 0 10px rgba(255, 102, 153, 0.6);
+    }
+
+    .tree-greeting-card .recipient {
+      font-size: 0.85rem;
+      letter-spacing: 2.5px;
+      color: #f7a8be;
+      margin-top: 10px;
+      text-transform: uppercase;
+      font-weight: 500;
+    }
+
+    .replay-trigger-wrap {
+      position: absolute;
+      bottom: 35px;
+      right: 35px;
+      opacity: 0;
+      transition: opacity 1s ease 1.2s;
+      z-index: 20;
+    }
+
+    .replay-trigger-wrap.show {
+      opacity: 1;
+    }
+
+    .replay-btn {
+      padding: 11px 26px;
+      background: linear-gradient(135deg, #e91e63, #c2185b);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      border-radius: 25px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 0 25px rgba(233, 30, 99, 0.5);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .replay-btn:hover {
+      transform: scale(1.06);
+      box-shadow: 0 0 35px rgba(233, 30, 99, 0.8);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Optional MP3 File Player: Drop your 'song.mp3' in the same folder to override -->
+  <audio id="birthdayAudio" loop preload="auto">
+    <source src="song.mp3" type="audio/mpeg">
+  </audio>
+
+  <button class="audio-control-btn" id="audioToggleBtn" title="Play / Pause Birthday Music">
+    <span class="audio-icon">&#9835;</span>
+    <span class="audio-label" id="audioLabel">Play Song</span>
+    <div class="sound-bars" id="soundBars">
+      <div class="bar"></div>
+      <div class="bar"></div>
+      <div class="bar"></div>
+    </div>
+  </button>
+
+  <!-- ================= 1. BOW & ARROW SCENE ================= -->
+  <section id="phase-1">
+    <div class="top-subtext">a little something, for you</div>
+    <canvas id="gameCanvas"></canvas>
+    <div class="pull-hint">&#8595; PULL & RELEASE &#8595;</div>
+  </section>
+
+  <!-- ================= 2. MAKE A WISH BANNER ================= -->
+  <section id="phase-2">
+    <div class="banner-script">make a wish...</div>
+    <div class="banner-title">Happy Birthday</div>
+    <div class="banner-footer">TO SOMEONE WORTH CELEBRATING</div>
+  </section>
+
+  <!-- ================= 3. HEART TREE WITH FALLING HEARTS ================= -->
+  <section id="phase-3">
+    <canvas id="treeCanvas"></canvas>
+    
+    <div class="tree-greeting-card" id="treeGreeting">
+      <div class="cursive">and... make a wish</div>
+      <div class="bold-title">Happy Birthday</div>
+      <div class="song-quote">
+        "Blow the candles, make a wish, and let your spirit fly,<br>
+        Underneath a painted sky that never asks you why..."
+      </div>
+      <div class="recipient">here's to a year filled with joy & love</div>
+    </div>
+
+    <div class="replay-trigger-wrap" id="replayWrap">
+      <button class="replay-btn" id="replayBtn">&#8635; Replay</button>
+    </div>
+  </section>
+
+  <script>
+    /* ================= BUILT-IN MUSIC SYNTHESIZER ENGINE ================= */
+    let audioCtx = null;
+    let isMusicPlaying = false;
+    let musicTimeout = null;
+
+    // "Happy Birthday To You" Notes & Timings
+    const birthdayMelody = [
+      { note: 261.63, dur: 0.35 }, // C4
+      { note: 261.63, dur: 0.35 }, // C4
+      { note: 293.66, dur: 0.7  }, // D4
+      { note: 261.63, dur: 0.7  }, // C4
+      { note: 349.23, dur: 0.7  }, // F4
+      { note: 329.63, dur: 1.2  }, // E4
+      
+      { note: 261.63, dur: 0.35 }, // C4
+      { note: 261.63, dur: 0.35 }, // C4
+      { note: 293.66, dur: 0.7  }, // D4
+      { note: 261.63, dur: 0.7  }, // C4
+      { note: 392.00, dur: 0.7  }, // G4
+      { note: 349.23, dur: 1.2  }, // F4
+
+      { note: 261.63, dur: 0.35 }, // C4
+      { note: 261.63, dur: 0.35 }, // C4
+      { note: 523.25, dur: 0.7  }, // C5
+      { note: 440.00, dur: 0.7  }, // A4
+      { note: 349.23, dur: 0.7  }, // F4
+      { note: 329.63, dur: 0.7  }, // E4
+      { note: 293.66, dur: 1.0  }, // D4
+
+      { note: 466.16, dur: 0.35 }, // Bb4
+      { note: 466.16, dur: 0.35 }, // Bb4
+      { note: 440.00, dur: 0.7  }, // A4
+      { note: 349.23, dur: 0.7  }, // F4
+      { note: 392.00, dur: 0.7  }, // G4
+      { note: 349.23, dur: 1.4  }  // F4
+    ];
+
+    function playBellNote(freq, duration) {
+      if (!audioCtx) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+
+      osc.type = 'triangle'; // Soft acoustic bell / piano tone
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+
+      // Natural acoustic bell decay
+      gain.gain.setValueAtTime(0.18, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration * 1.5);
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration * 1.5);
+    }
+
+    function playBirthdayMelody(index = 0) {
+      if (!isMusicPlaying) return;
+      if (index >= birthdayMelody.length) {
+        musicTimeout = setTimeout(() => playBirthdayMelody(0), 1000); // Loop song
+        return;
+      }
+
+      const { note, dur } = birthdayMelody[index];
+      playBellNote(note, dur);
+
+      musicTimeout = setTimeout(() => {
+        playBirthdayMelody(index + 1);
+      }, dur * 600);
+    }
+
+    function startMusic() {
+      // 1. Try local MP3 element first if available
+      const localAudio = document.getElementById('birthdayAudio');
+      if (localAudio && localAudio.src && !localAudio.src.endsWith('.html')) {
+        localAudio.play().then(() => {
+          isMusicPlaying = true;
+          document.getElementById('audioLabel').textContent = "Song Playing";
+          document.getElementById('soundBars').classList.add('playing');
+          return;
+        }).catch(() => {});
+      }
+
+      // 2. Synthesize with Web Audio API (Guaranteed playback on all browsers)
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+
+      if (!isMusicPlaying) {
+        isMusicPlaying = true;
+        document.getElementById('audioLabel').textContent = "Song Playing";
+        document.getElementById('soundBars').classList.add('playing');
+        playBirthdayMelody(0);
+      }
+    }
+
+    function stopMusic() {
+      isMusicPlaying = false;
+      clearTimeout(musicTimeout);
+      document.getElementById('audioLabel').textContent = "Play Song";
+      document.getElementById('soundBars').classList.remove('playing');
+      const localAudio = document.getElementById('birthdayAudio');
+      if (localAudio) localAudio.pause();
+    }
+
+    document.getElementById('audioToggleBtn').addEventListener('click', () => {
+      if (isMusicPlaying) {
+        stopMusic();
+      } else {
+        startMusic();
+      }
+    });
+
+    /* ================= GLOBAL CANVAS SETUP ================= */
+    const gameCanvas = document.getElementById('gameCanvas');
+    const gCtx = gameCanvas.getContext('2d');
+    const treeCanvas = document.getElementById('treeCanvas');
+    const tCtx = treeCanvas.getContext('2d');
+
+    let W, H;
+    function resize() {
+      W = gameCanvas.width = treeCanvas.width = window.innerWidth;
+      H = gameCanvas.height = treeCanvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    /* ================= DRAWING UTILITY ================= */
+    function drawHeart(ctx, x, y, size, color, rot = 0, scale = 1) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rot);
+      ctx.scale(scale, scale);
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      const topCurve = size * 0.3;
+      ctx.moveTo(0, topCurve);
+      ctx.bezierCurveTo(0, 0, -size / 2, 0, -size / 2, topCurve);
+      ctx.bezierCurveTo(-size / 2, (size + topCurve) / 2, 0, size, 0, size * 1.25);
+      ctx.bezierCurveTo(0, size, size / 2, (size + topCurve) / 2, size / 2, topCurve);
+      ctx.bezierCurveTo(size / 2, 0, 0, 0, 0, topCurve);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    /* ================= PHASE 1: BOW & ARROW ================= */
+    let isDragging = false;
+    let dragPos = { x: 0, y: 0 };
+    let arrowState = 'AIMING';
+
+    const bow = { x: W / 2, y: H * 0.76, vibration: 0, vibrationFreq: 0 };
+    const arrow = { x: bow.x, y: bow.y, vx: 0, vy: 0, angle: -Math.PI / 2, length: 110 };
+    const targetHeart = { x: W / 2, y: H * 0.22, size: 45, pulse: 0 };
+    let explosionParticles = [];
+
+    function getEventPos(e) {
+      const rect = gameCanvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return { x: clientX - rect.left, y: clientY - rect.top };
+    }
+
+    function onStart(e) {
+      if (arrowState !== 'AIMING') return;
+      const pos = getEventPos(e);
+      if (Math.hypot(pos.x - bow.x, pos.y - bow.y) < 130) {
+        isDragging = true;
+        dragPos = pos;
+      }
+    }
+
+    function onMove(e) {
+      if (!isDragging || arrowState !== 'AIMING') return;
+      dragPos = getEventPos(e);
+    }
+
+    function onEnd() {
+      if (!isDragging || arrowState !== 'AIMING') return;
+      isDragging = false;
+
+      const pullX = dragPos.x - bow.x;
+      const pullY = dragPos.y - bow.y;
+      const pullDist = Math.hypot(pullX, pullY);
+
+      if (pullDist > 30) {
+        startMusic(); // Trigger birthday song on release
+
+        const power = Math.min(pullDist / 120, 1.2);
+        const speed = power * 45;
+        const launchAngle = Math.atan2(-pullY, -pullX);
+
+        arrow.vx = Math.cos(launchAngle) * speed;
+        arrow.vy = Math.sin(launchAngle) * speed;
+        arrow.angle = launchAngle;
+        arrow.x = dragPos.x;
+        arrow.y = dragPos.y;
+
+        arrowState = 'FLYING';
+        bow.vibration = pullDist * 0.45;
+        document.querySelector('.pull-hint').style.display = 'none';
+      }
+    }
+
+    gameCanvas.addEventListener('mousedown', onStart);
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onEnd);
+
+    gameCanvas.addEventListener('touchstart', onStart);
+    window.addEventListener('touchmove', onMove);
+    window.addEventListener('touchend', onEnd);
+
+    function triggerHeartBurst(x, y) {
+      const colors = ['#ff0055', '#ff4081', '#ff80ab', '#ffffff', '#ff1744'];
+      for (let i = 0; i < 110; i++) {
+        const speed = Math.random() * 15 + 4;
+        const angle = Math.random() * Math.PI * 2;
+        explosionParticles.push({
+          x, y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          size: Math.random() * 9 + 4,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rot: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 0.3,
+          gravity: 0.35,
+          alpha: 1,
+          decay: Math.random() * 0.02 + 0.015
+        });
+      }
+    }
+
+    function renderBowScene() {
+      if (arrowState === 'DONE') return;
+      gCtx.clearRect(0, 0, W, H);
+
+      // Target Heart
+      if (arrowState === 'AIMING' || arrowState === 'FLYING') {
+        targetHeart.pulse += 0.04;
+        const scale = 1 + Math.sin(targetHeart.pulse) * 0.09;
+
+        gCtx.save();
+        gCtx.shadowColor = 'rgba(255, 42, 117, 0.9)';
+        gCtx.shadowBlur = 45;
+        drawHeart(gCtx, targetHeart.x, targetHeart.y - 20, targetHeart.size, '#ff1a6b', 0, scale);
+        gCtx.shadowBlur = 15;
+        drawHeart(gCtx, targetHeart.x, targetHeart.y - 20, targetHeart.size * 0.82, '#ffffff', 0, scale);
+        gCtx.restore();
+      }
+
+      // Bow & String
+      let nockX = bow.x;
+      let nockY = bow.y;
+      let pullDist = 0;
+      let angle = -Math.PI / 2;
+
+      if (isDragging) {
+        const dx = dragPos.x - bow.x;
+        const dy = dragPos.y - bow.y;
+        pullDist = Math.min(Math.hypot(dx, dy), 120);
+        angle = Math.atan2(dy, dx);
+        nockX = bow.x + Math.cos(angle) * pullDist;
+        nockY = bow.y + Math.sin(angle) * pullDist;
+      }
+
+      const tensionBend = isDragging ? pullDist * 0.18 : 0;
+      if (bow.vibration > 0.1) {
+        bow.vibrationFreq += 0.9;
+        bow.vibration *= 0.88;
+      }
+
+      const leftTipX = bow.x - 70 + tensionBend * 0.4;
+      const leftTipY = bow.y - 15 + tensionBend + Math.sin(bow.vibrationFreq) * bow.vibration;
+      const rightTipX = bow.x + 70 - tensionBend * 0.4;
+      const rightTipY = bow.y - 15 + tensionBend - Math.sin(bow.vibrationFreq) * bow.vibration;
+
+      const stringX = (arrowState === 'AIMING' && isDragging) ? nockX : bow.x;
+      const stringY = (arrowState === 'AIMING' && isDragging) ? nockY : bow.y - 5 + Math.sin(bow.vibrationFreq) * bow.vibration;
+
+      gCtx.save();
+      gCtx.shadowColor = 'rgba(255, 42, 117, 0.4)';
+      gCtx.shadowBlur = 15;
+      gCtx.lineWidth = 7;
+      gCtx.lineCap = 'round';
+      const bowGrad = gCtx.createLinearGradient(leftTipX, leftTipY, rightTipX, rightTipY);
+      bowGrad.addColorStop(0, '#75142b');
+      bowGrad.addColorStop(0.5, '#e03a67');
+      bowGrad.addColorStop(1, '#75142b');
+      gCtx.strokeStyle = bowGrad;
+
+      gCtx.beginPath();
+      gCtx.moveTo(leftTipX, leftTipY);
+      gCtx.quadraticCurveTo(bow.x, bow.y + 20 - tensionBend * 0.3, rightTipX, rightTipY);
+      gCtx.stroke();
+
+      gCtx.shadowColor = 'rgba(255, 180, 200, 0.8)';
+      gCtx.shadowBlur = 10;
+      gCtx.lineWidth = 2;
+      gCtx.strokeStyle = '#ffd1dc';
+      gCtx.beginPath();
+      gCtx.moveTo(leftTipX, leftTipY);
+      gCtx.lineTo(stringX, stringY);
+      gCtx.lineTo(rightTipX, rightTipY);
+      gCtx.stroke();
+      gCtx.restore();
+
+      // Arrow
+      if (arrowState === 'AIMING') {
+        gCtx.save();
+        gCtx.translate(stringX, stringY);
+        gCtx.rotate(angle + Math.PI);
+
+        gCtx.shadowColor = 'rgba(255, 42, 117, 0.7)';
+        gCtx.shadowBlur = 12;
+
+        gCtx.strokeStyle = '#ff6699';
+        gCtx.lineWidth = 3.5;
+        gCtx.beginPath();
+        gCtx.moveTo(0, 0);
+        gCtx.lineTo(arrow.length, 0);
+        gCtx.stroke();
+
+        gCtx.fillStyle = '#ffffff';
+        gCtx.beginPath();
+        gCtx.moveTo(arrow.length, -7);
+        gCtx.lineTo(arrow.length + 15, 0);
+        gCtx.lineTo(arrow.length, 7);
+        gCtx.closePath();
+        gCtx.fill();
+
+        gCtx.fillStyle = '#ff2a75';
+        gCtx.beginPath();
+        gCtx.moveTo(10, -8);
+        gCtx.lineTo(26, -8);
+        gCtx.lineTo(16, 0);
+        gCtx.lineTo(26, 8);
+        gCtx.lineTo(10, 8);
+        gCtx.closePath();
+        gCtx.fill();
+        gCtx.restore();
+      }
+
+      if (arrowState === 'FLYING') {
+        arrow.x += arrow.vx;
+        arrow.y += arrow.vy;
+        arrow.vy += 0.12;
+        arrow.angle = Math.atan2(arrow.vy, arrow.vx);
+
+        gCtx.save();
+        gCtx.translate(arrow.x, arrow.y);
+        gCtx.rotate(arrow.angle);
+        gCtx.shadowColor = 'rgba(255, 77, 136, 0.9)';
+        gCtx.shadowBlur = 18;
+
+        gCtx.strokeStyle = '#ff7096';
+        gCtx.lineWidth = 3.5;
+        gCtx.beginPath();
+        gCtx.moveTo(-arrow.length, 0);
+        gCtx.lineTo(0, 0);
+        gCtx.stroke();
+
+        gCtx.fillStyle = '#ffffff';
+        gCtx.beginPath();
+        gCtx.moveTo(0, -7);
+        gCtx.lineTo(16, 0);
+        gCtx.lineTo(0, 7);
+        gCtx.closePath();
+        gCtx.fill();
+
+        gCtx.fillStyle = '#ff2a75';
+        gCtx.beginPath();
+        gCtx.moveTo(-arrow.length + 10, -7);
+        gCtx.lineTo(-arrow.length + 26, -7);
+        gCtx.lineTo(-arrow.length + 16, 0);
+        gCtx.lineTo(-arrow.length + 26, 7);
+        gCtx.lineTo(-arrow.length + 10, 7);
+        gCtx.closePath();
+        gCtx.fill();
+        gCtx.restore();
+
+        if (Math.hypot(arrow.x - targetHeart.x, arrow.y - (targetHeart.y - 20)) < targetHeart.size + 15 || arrow.y < targetHeart.y) {
+          arrowState = 'EXPLODING';
+          triggerHeartBurst(targetHeart.x, targetHeart.y - 20);
+
+          setTimeout(() => {
+            document.getElementById('phase-1').style.display = 'none';
+            arrowState = 'DONE';
+            startPhase2();
+          }, 450);
+        }
+      }
+
+      if (explosionParticles.length > 0) {
+        for (let i = explosionParticles.length - 1; i >= 0; i--) {
+          const p = explosionParticles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += p.gravity;
+          p.rot += p.vRot;
+          p.alpha -= p.decay;
+
+          if (p.alpha <= 0) {
+            explosionParticles.splice(i, 1);
+            continue;
+          }
+
+          gCtx.save();
+          gCtx.globalAlpha = p.alpha;
+          gCtx.shadowColor = p.color;
+          gCtx.shadowBlur = 12;
+          drawHeart(gCtx, p.x, p.y, p.size, p.color, p.rot);
+          gCtx.restore();
+        }
+      }
+
+      requestAnimationFrame(renderBowScene);
+    }
+    requestAnimationFrame(renderBowScene);
+
+    /* ================= PHASE 2: BANNER REVEAL ================= */
+    function startPhase2() {
+      const p2 = document.getElementById('phase-2');
+      p2.style.display = 'flex';
+      setTimeout(() => {
+        p2.style.transition = 'opacity 0.8s ease';
+        p2.style.opacity = '0';
+        setTimeout(() => {
+          p2.style.display = 'none';
+          startPhase3();
+        }, 800);
+      }, 2600);
+    }
+
+    /* ================= PHASE 3: HEART-TREE & FALLING HEARTS ================= */
+    let treeLeaves = [];
+    let detachedFallingHearts = [];
+    let treeProgress = 0;
+
+    function startPhase3() {
+      document.getElementById('phase-3').style.display = 'block';
+      
+      const treeCenterX = W * 0.55;
+      const canopyCenterY = H * 0.40;
+      const palette = ['#ff1a6b', '#ff4081', '#ff70a0', '#ffa8c5', '#ff2e93', '#ff8dc7', '#ffffff', '#ffd1dc'];
+      const scale = Math.min(W, H) * 0.0165;
+
+      for (let t = 0; t < Math.PI * 2; t += 0.032) {
+        const hx = 16 * Math.pow(Math.sin(t), 3);
+        const hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+
+        for (let density = 0.2; density <= 1.0; density += 0.25) {
+          const originX = treeCenterX + hx * scale * density + (Math.random() - 0.5) * 16;
+          const originY = canopyCenterY + hy * scale * density + (Math.random() - 0.5) * 16;
+          treeLeaves.push({
+            originX, originY,
+            x: originX, y: originY,
+            targetSize: Math.random() * 8 + 6,
+            currentSize: 0,
+            color: palette[Math.floor(Math.random() * palette.length)],
+            rotation: (Math.random() - 0.5) * 0.4,
+            delay: Math.random() * 50 + 20
+          });
+        }
+      }
+
+      for (let i = 0; i < 40; i++) {
+        detachedFallingHearts.push({
+          x: treeCenterX + (Math.random() - 0.5) * 260,
+          y: canopyCenterY + (Math.random() - 0.5) * 160,
+          size: Math.random() * 7 + 4,
+          speedY: Math.random() * 1.3 + 0.6,
+          speedX: (Math.random() - 0.5) * 0.9,
+          swayFreq: Math.random() * 0.03 + 0.01,
+          rot: Math.random() * Math.PI * 2,
+          rotSpeed: (Math.random() - 0.5) * 0.04,
+          color: palette[Math.floor(Math.random() * palette.length)]
+        });
+      }
+
+      setTimeout(() => {
+        document.getElementById('treeGreeting').classList.add('show');
+        document.getElementById('replayWrap').classList.add('show');
+      }, 1400);
+
+      renderTreeScene();
+    }
+
+    function renderTreeScene() {
+      tCtx.clearRect(0, 0, W, H);
+
+      const rootX = W * 0.55;
+      const rootY = H * 0.88;
+      const trunkTopY = H * 0.50;
+
+      if (treeProgress < 1) treeProgress += 0.02;
+      const currentTrunkY = rootY - (rootY - trunkTopY) * Math.min(treeProgress * 1.2, 1);
+
+      tCtx.save();
+      tCtx.shadowColor = 'rgba(255, 42, 117, 0.2)';
+      tCtx.shadowBlur = 12;
+      tCtx.strokeStyle = '#6e2b3c';
+      tCtx.lineCap = 'round';
+
+      tCtx.lineWidth = 16;
+      tCtx.beginPath();
+      tCtx.moveTo(rootX, rootY);
+      tCtx.lineTo(rootX, currentTrunkY);
+      tCtx.stroke();
+
+      if (treeProgress > 0.35) {
+        const branchProg = Math.min((treeProgress - 0.35) / 0.65, 1);
+        tCtx.lineWidth = 9;
+
+        tCtx.beginPath();
+        tCtx.moveTo(rootX, rootY * 0.72);
+        tCtx.quadraticCurveTo(rootX - 50 * branchProg, rootY * 0.64, rootX - 100 * branchProg, currentTrunkY - 20 * branchProg);
+        tCtx.stroke();
+
+        tCtx.beginPath();
+        tCtx.moveTo(rootX, rootY * 0.76);
+        tCtx.quadraticCurveTo(rootX + 50 * branchProg, rootY * 0.66, rootX + 110 * branchProg, currentTrunkY - 10 * branchProg);
+        tCtx.stroke();
+      }
+      tCtx.restore();
+
+      if (treeProgress > 0.6) {
+        tCtx.save();
+        tCtx.shadowBlur = 12;
+        treeLeaves.forEach(leaf => {
+          if (leaf.delay > 0) {
+            leaf.delay--;
+          } else if (leaf.currentSize < leaf.targetSize) {
+            leaf.currentSize += 0.45;
+          }
+          if (leaf.currentSize > 0) {
+            tCtx.shadowColor = leaf.color;
+            drawHeart(tCtx, leaf.x, leaf.y, leaf.currentSize, leaf.color, leaf.rotation);
+          }
+        });
+        tCtx.restore();
+      }
+
+      tCtx.save();
+      tCtx.shadowBlur = 10;
+      detachedFallingHearts.forEach(p => {
+        p.y += p.speedY;
+        p.x += Math.sin(p.y * p.swayFreq) * 0.9 + p.speedX;
+        p.rot += p.rotSpeed;
+
+        if (p.y > H + 20) {
+          p.y = H * 0.38 + (Math.random() - 0.5) * 100;
+          p.x = W * 0.55 + (Math.random() - 0.5) * 220;
+        }
+
+        tCtx.shadowColor = p.color;
+        drawHeart(tCtx, p.x, p.y, p.size, p.color, p.rot);
+      });
+      tCtx.restore();
+
+      requestAnimationFrame(renderTreeScene);
+    }
+
+    document.getElementById('replayBtn').addEventListener('click', () => {
+      location.reload();
+    });
+  </script>
+</body>
+</html>
